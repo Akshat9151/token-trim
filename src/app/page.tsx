@@ -1,18 +1,25 @@
+import { TokenTrimWorkspace } from "@/components/TokenTrimWorkspace";
+
 export default function Home() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 px-6 py-24 text-zinc-900">
-      <section className="w-full max-w-2xl">
-        <p className="text-sm font-medium uppercase tracking-wider text-emerald-700">
-          Meterline LLM Cost Optimizer
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
-          TokenTrim
-        </h1>
-        <p className="mt-4 text-lg leading-relaxed text-zinc-600">
-          See what your LLM API workload costs today and how much you can save
-          through model selection, prompt caching, and batch pricing.
-        </p>
-      </section>
+    <main className="min-h-screen bg-zinc-50 text-zinc-900">
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+        <header className="mb-8 border-b border-zinc-200 pb-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            Meterline LLM Cost Optimizer
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
+            TokenTrim
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
+            Calculate your exact monthly LLM API bill across six providers and
+            see realistic savings from model downgrades, prompt caching, batch
+            pricing, and smart routing.
+          </p>
+        </header>
+
+        <TokenTrimWorkspace />
+      </div>
     </main>
   );
 }
