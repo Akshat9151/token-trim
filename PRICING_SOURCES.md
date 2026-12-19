@@ -1,6 +1,6 @@
 # Pricing Sources
 
-All per-1M-token rates below are in USD, verified directly from official provider pricing documentation on `2026-12-18`.
+All per-1M-token rates below are in USD, verified directly from official provider pricing documentation.
 
 ## OpenAI
 
@@ -14,7 +14,7 @@ All per-1M-token rates below are in USD, verified directly from official provide
 - Prompt caching (gpt-6-luna): write $0.125 (30m) / read $0.01 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-18
 - Batch API (gpt-6-luna): input $0.05 / output $0.25 per 1M tokens (50% discount) — https://developers.openai.com/api/docs/pricing — checked 2026-12-18
 
-Notes: OpenAI flagship rates above are Standard short-context tier (up to 272,000 input tokens). 12-hour cache write and >272K long-context rates are higher and not yet modeled on Day 1.
+Notes: OpenAI flagship rates above are Standard short-context tier (up to 272,000 input tokens). 12-hour cache write and >272K long-context rates are higher and not yet modeled in this build.
 
 ## Anthropic
 
@@ -45,4 +45,38 @@ Notes: Claude Haiku 5.5 rates shown are for prompts up to 100,000 tokens; prompt
 - Prompt caching (gemini-3.5-flash-lite): read $0.03 per 1M tokens (+ $1.00 / 1M tokens per hour storage) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
 - Batch API (gemini-3.5-flash-lite): input $0.15 / output $1.25 per 1M tokens (50% discount) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-18
 
-Notes: Gemini 4 Carbon and Gemini 4 Hydrogen support implicit caching only (no explicit cache write fee). Gemini 3.5 Flash-Lite lists a context cache read rate and hourly storage charge, with no separate per-token cache write surcharge. Providers 4-6 (Mistral, DeepSeek, hosted Llama) will be verified and added in Day 2.
+Notes: Gemini 4 Carbon and Gemini 4 Hydrogen support implicit caching only (no explicit cache write fee). Gemini 3.5 Flash-Lite lists a context cache read rate and hourly storage charge, with no separate per-token cache write surcharge.
+
+## Mistral
+
+- mistral-large-4: input $0.70 / output $2.10 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Prompt caching (mistral-large-4): read $0.07 per 1M tokens (no separate write surcharge) — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Batch API (mistral-large-4): input $0.35 / output $1.05 per 1M tokens (50% discount) — https://docs.mistral.ai/inference/batch-processing — checked 2026-12-19
+- mistral-5-flash: input $0.21 / output $0.60 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Prompt caching (mistral-5-flash): read $0.025 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Batch API (mistral-5-flash): input $0.105 / output $0.30 per 1M tokens (50% discount) — https://docs.mistral.ai/inference/batch-processing — checked 2026-12-19
+- mistral-5-nano: input $0.105 / output $0.30 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Prompt caching (mistral-5-nano): read $0.0125 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-19
+- Batch API (mistral-5-nano): input $0.0525 / output $0.15 per 1M tokens (50% discount) — https://docs.mistral.ai/inference/batch-processing — checked 2026-12-19
+
+Notes: Standard global inference endpoints shown; regional EU inference adds 10% per Mistral's pricing page.
+
+## DeepSeek
+
+- deepseek-v4-pro: input $1.32 / output $3.96 per 1M tokens (peak) — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-19
+- Prompt caching (deepseek-v4-pro): automatic on-disk cache hit $0.044 per 1M tokens (no separate write surcharge) — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-19
+- deepseek-flash: input $0.30 / output $1.20 per 1M tokens (peak) — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-19
+- Prompt caching (deepseek-flash): automatic on-disk cache hit $0.006 per 1M tokens (no separate write surcharge) — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-19
+
+Notes: DeepSeek exposes two active API models (`deepseek-v4-pro` and `deepseek-flash` served by DeepSeek-V4.1-Flash-1214), so `deepseek-flash` covers the budget tier with no synthetic third tier added. Peak rates are used conservatively in the engine; off-peak hours (outside 01:00-04:00 and 06:00-10:00 UTC Mon-Fri) carry a 50% discount. DeepSeek does not publish a 24-hour async batch API multiplier.
+
+## Together AI (Hosted Open-Weight)
+
+- meta-models/Muse-Spark-Open-816B-A42B: input $1.25 / output $4.25 per 1M tokens — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+- Prompt caching (meta-models/Muse-Spark-Open-816B-A42B): cached input $0.15 per 1M tokens — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+- meta-models/Muse-Glimmer-30B: input $0.35 / output $1.50 per 1M tokens — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+- Prompt caching (meta-models/Muse-Glimmer-30B): cached input $0.04 per 1M tokens — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+- Qwen/Qwen3.5-9B: input $0.17 / output $0.25 per 1M tokens — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+- Prompt caching (Qwen/Qwen3.5-9B): not offered (listed as `-` in Together serverless catalog) — https://docs.together.ai/docs/serverless-models — checked 2026-12-19
+
+Notes: Selected Groq self-serve Llama endpoints (`llama-3.3-70b-versatile` and `llama-3.1-8b-instant`) listed "Contact Sales" on `https://console.groq.com/docs/models` on 2026-12-19, so Together AI Serverless was chosen as the verified hosted open-weight provider with published per-1M rates across flagship, mid, and small open models. Together Batch API 50% discounts on `docs.together.ai/docs/batch-inference` currently list audio models rather than these chat models, so `batchDiscount` is omitted.

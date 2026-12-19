@@ -1,10 +1,17 @@
-import type { ModelPricing } from "@/lib/types";
+import type { ModelPricing, Provider } from "@/lib/types";
 
 const OPENAI_SOURCE_URL = "https://developers.openai.com/api/docs/pricing";
 const ANTHROPIC_SOURCE_URL =
   "https://platform.claude.com/docs/en/about-claude/pricing";
 const GOOGLE_SOURCE_URL = "https://ai.google.dev/gemini-api/docs/pricing";
-const CHECKED_DATE = "2026-12-18";
+const MISTRAL_SOURCE_URL = "https://docs.mistral.ai/inference/pricing";
+const DEEPSEEK_SOURCE_URL =
+  "https://api-docs.deepseek.com/quick_start/pricing";
+const TOGETHER_SOURCE_URL =
+  "https://docs.together.ai/docs/serverless-models";
+
+const CHECKED_DAY_1 = "2026-12-18";
+const CHECKED_DAY_2 = "2026-12-19";
 
 export const MODEL_PRICING: readonly ModelPricing[] = [
   {
@@ -18,7 +25,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.4,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "openai",
@@ -31,7 +38,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.1,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "openai",
@@ -44,7 +51,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.01,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "anthropic",
@@ -57,7 +64,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "anthropic",
@@ -70,7 +77,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "anthropic",
@@ -83,7 +90,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.1,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "anthropic",
@@ -96,7 +103,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.01,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "google",
@@ -108,7 +115,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "google",
@@ -120,7 +127,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.075,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
   },
   {
     provider: "google",
@@ -132,10 +139,111 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.03,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DATE,
+    checkedOn: CHECKED_DAY_1,
+  },
+  {
+    provider: "mistral",
+    modelId: "mistral-large-4",
+    displayName: "Mistral Large 4",
+    tier: "flagship",
+    inputPer1M: 0.7,
+    outputPer1M: 2.1,
+    cacheReadPer1M: 0.07,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "mistral",
+    modelId: "mistral-5-flash",
+    displayName: "Mistral 5 Flash",
+    tier: "mid",
+    inputPer1M: 0.21,
+    outputPer1M: 0.6,
+    cacheReadPer1M: 0.025,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "mistral",
+    modelId: "mistral-5-nano",
+    displayName: "Mistral 5 Nano",
+    tier: "smallest",
+    inputPer1M: 0.105,
+    outputPer1M: 0.3,
+    cacheReadPer1M: 0.0125,
+    batchDiscount: 0.5,
+    sourceUrl: MISTRAL_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "deepseek",
+    modelId: "deepseek-v4-pro",
+    displayName: "DeepSeek V4 Pro",
+    tier: "flagship",
+    inputPer1M: 1.32,
+    outputPer1M: 3.96,
+    cacheReadPer1M: 0.044,
+    sourceUrl: DEEPSEEK_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "deepseek",
+    modelId: "deepseek-flash",
+    displayName: "DeepSeek V4.1 Flash",
+    tier: "smallest",
+    inputPer1M: 0.3,
+    outputPer1M: 1.2,
+    cacheReadPer1M: 0.006,
+    sourceUrl: DEEPSEEK_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "together",
+    modelId: "meta-models/Muse-Spark-Open-816B-A42B",
+    displayName: "Meta Muse Spark Open 816B",
+    tier: "flagship",
+    inputPer1M: 1.25,
+    outputPer1M: 4.25,
+    cacheReadPer1M: 0.15,
+    sourceUrl: TOGETHER_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "together",
+    modelId: "meta-models/Muse-Glimmer-30B",
+    displayName: "Meta Muse Glimmer 30B",
+    tier: "mid",
+    inputPer1M: 0.35,
+    outputPer1M: 1.5,
+    cacheReadPer1M: 0.04,
+    sourceUrl: TOGETHER_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
+  },
+  {
+    provider: "together",
+    modelId: "Qwen/Qwen3.5-9B",
+    displayName: "Qwen 3.5 9B",
+    tier: "smallest",
+    inputPer1M: 0.17,
+    outputPer1M: 0.25,
+    sourceUrl: TOGETHER_SOURCE_URL,
+    checkedOn: CHECKED_DAY_2,
   },
 ];
 
-export function findModelById(modelId: string): ModelPricing | undefined {
-  return MODEL_PRICING.find((model) => model.modelId === modelId);
+export function findModelById(
+  modelId: string,
+  provider?: Provider,
+): ModelPricing | undefined {
+  return MODEL_PRICING.find(
+    (model) =>
+      model.modelId === modelId &&
+      (provider === undefined || model.provider === provider),
+  );
+}
+
+export function getModelsByProvider(provider: Provider): readonly ModelPricing[] {
+  return MODEL_PRICING.filter((model) => model.provider === provider);
 }
