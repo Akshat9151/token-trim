@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CostResultsPanel } from "@/components/CostResultsPanel";
+import { PlainEnglishIntake } from "@/components/PlainEnglishIntake";
 import { WorkloadLineEditor } from "@/components/WorkloadLineEditor";
 import { optimizeWorkloadReport } from "@/lib/engine/optimizeWorkload";
 import { findModelById } from "@/lib/pricing/models";
@@ -88,6 +89,9 @@ function parseStoredLines(rawJson: string): readonly WorkloadLine[] {
 }
 
 export function TokenTrimWorkspace() {
+  const [isReviewingIntake, setIsReviewingIntake] = useState(false);
+  const manualHeadingRef = useRef<HTMLHeadingElement>(null);
+
   const rawJson = useSyncExternalStore(
     subscribeStorage,
     getStorageSnapshot,
@@ -114,60 +118,83 @@ export function TokenTrimWorkspace() {
     saveWorkloadLines([...lines, createEmptyWorkloadLine(lines.length + 1)]);
   };
 
+  const handleFocusManual = () => {
+    manualHeadingRef.current?.scrollIntoView({ behavior: "smooth" });
+    manualHeadingRef.current?.focus();
+  };
+
   return (
     <div className="space-y-8">
-      <section aria-labelledby="workload-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2
-              id="workload-heading"
-              className="text-xl font-semibold tracking-tight text-zinc-950"
-            >
-              1. Describe Your LLM Workload
-            </h2>
-            <p className="text-xs text-zinc-600">
-              Changes save automatically in your browser across page reloads.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {WORKLOAD_PRESETS.map((preset) => (
+      <PlainEnglishIntake
+        onReviewActiveChange={setIsReviewingIntake}
+        onConfirmLines={(confirmed) => saveWorkloadLines(confirmed)}
+        onFallbackToManual={handleFocusManual}
+      />
+
+      {!isReviewingIntake ? (
+        <>
+          <section aria-labelledby="workload-heading" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  id="workload-heading"
+                  ref={manualHeadingRef}
+                  tabIndex={-1}
+                  className="text-xl font-semibold tracking-tight text-zinc-950 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                >
+                  Manual Workload Form
+                </h2>
+                <p className="text-xs text-zinc-600">
+                  Changes save automatically in your browser across page
+                  reloads.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {WORKLOAD_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => saveWorkloadLines(preset.lines)}
+                    className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {lines.map((line, idx) => (
+                <WorkloadLineEditor
+                  key={line.id}
+                  line={line}
+                  index={idx}
+                  canRemove={lines.length > 1}
+                  onChange={handleUpdateLine}
+                  onRemove={handleRemoveLine}
+                />
+              ))}
+            </div>
+
+            <div>
               <button
-                key={preset.id}
                 type="button"
-                onClick={() => saveWorkloadLines(preset.lines)}
-                className="min-h-[40px] rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                onClick={handleAddLine}
+                className="min-h-[44px] rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
-                {preset.name}
+                Add workload line
               </button>
-            ))}
-          </div>
-        </div>
+            </div>
+          </section>
 
-        <div className="space-y-4">
-          {lines.map((line, idx) => (
-            <WorkloadLineEditor
-              key={line.id}
-              line={line}
-              index={idx}
-              canRemove={lines.length > 1}
-              onChange={handleUpdateLine}
-              onRemove={handleRemoveLine}
-            />
-          ))}
+          <CostResultsPanel report={report} />
+        </>
+      ) : (
+        <div className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-700">
+          Cost calculation is paused while you review the extracted fields
+          above. Confirm or discard the extracted draft to view your breakdown.
         </div>
-
-        <div>
-          <button
-            type="button"
-            onClick={handleAddLine}
-            className="min-h-[44px] rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-          >
-            Add workload line
-          </button>
-        </div>
-      </section>
-
-      <CostResultsPanel report={report} />
+      )}
     </div>
   );
 }
