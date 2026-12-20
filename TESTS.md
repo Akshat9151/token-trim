@@ -6,6 +6,12 @@ Run all Vitest tests with:
 npm test
 ```
 
+Run a single test file directly with:
+
+```bash
+npx vitest run src/lib/intake/intakeRoute.test.ts
+```
+
 Run lint and TypeScript type-checking with:
 
 ```bash
