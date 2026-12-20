@@ -22,16 +22,32 @@ npm test
 npm run build
 ```
 
-Apply the Supabase SQL migration in `supabase/migrations/20261220_intake_limits.sql` before enabling AI intake in production.
+## Database Setup (Supabase)
+
+Before enabling plain-English AI intake in local dev or Vercel production, run the SQL migration in your Supabase SQL Editor:
+
+- [supabase/migrations/20261220_intake_limits.sql](./supabase/migrations/20261220_intake_limits.sql)
+
+It creates `intake_daily_spend`, `intake_ip_windows`, and the atomic RPCs `reserve_intake_slot` and `reconcile_intake_spend`.
 
 ## Environment Variables
 
-Copy `.env.example` to `.env.local` for local development and configure the same keys in Vercel Project Settings (never prefix secrets with `NEXT_PUBLIC_`):
+Copy `.env.example` to `.env.local` for local development and set the same variables in Vercel Project Settings (never prefix server secrets with `NEXT_PUBLIC_`):
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `AI_INTAKE_ENABLED` | Yes | Set to `true` to enable `/api/intake`, or `false` to run the manual form only |
-| `GEMINI_API_KEY` | When AI intake is `true` | Server-side Google Gemini API key for `gemini-3.5-flash-lite` |
-| `SUPABASE_URL` | When AI intake is `true` | Supabase project URL storing hashed IP rate limits and daily spend counters |
-| `SUPABASE_SERVICE_ROLE_KEY` | When AI intake is `true` | Server-side Supabase service role key used to call atomic RPC budget checks |
-| `IP_HASH_SALT` | Recommended | Secret salt mixed into SHA-256 hashes of client IP addresses |
+| `AI_INTAKE_ENABLED` | Yes | Set to `"true"` to enable `/api/intake`, or `"false"` for manual-only mode |
+| `GEMINI_API_KEY` | When `AI_INTAKE_ENABLED` is `"true"` | Server-side Google Gemini API key for `gemini-3.5-flash-lite` |
+| `SUPABASE_URL` | When `AI_INTAKE_ENABLED` is `"true"` | Supabase project URL storing hashed IP limits and daily spend counters |
+| `SUPABASE_SERVICE_ROLE_KEY` | When `AI_INTAKE_ENABLED` is `"true"` | Server-side Supabase service role key used to execute budget RPCs |
+| `IP_HASH_SALT` | Recommended in production | Secret salt mixed into SHA-256 hashes of client IPs (falls back to `"token-trim-default-salt"` if unset) |
+
+## Repository Documentation
+
+- [BUILD_LOG.md](./BUILD_LOG.md) — Day-by-day engineering log, learnings, and assumptions
+- [DEVLOG.md](./DEVLOG.md) — Milestone summary pointing to `BUILD_LOG.md`
+- [PRICING_SOURCES.md](./PRICING_SOURCES.md) — Official per-provider model prices, check dates, and batch/cache rules
+- [MODEL_TIERS.md](./MODEL_TIERS.md) — Tier placements, task eligibility, and routing split heuristics
+- [PROMPTS.md](./PROMPTS.md) — Intake prompts, Zod schema bounds, and live prompt evaluation status
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System diagram, data flow, and abuse-protection bounds
+- [TESTS.md](./TESTS.md) — Test inventory (`28` tests across `4` files) and commands

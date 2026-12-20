@@ -7,7 +7,9 @@
 3. Force JSON output matching Zod schema `IntakeOutputSchema`, explicitly mapping uncatalogued model names (such as `"GPT-4-class"`) to `modelId: null` rather than inventing IDs.
 4. Require explicit `"stated"` vs `"inferred"` provenance flags for every field so the review UI warns users before running cost math.
 
-## Production System Prompt (`src/lib/intake/prompt.ts`)
+## Production Prompts (`src/lib/intake/prompt.ts`)
+
+### System Prompt (`buildIntakeSystemPrompt`)
 
 ```text
 You extract structured LLM API workload lines from plain-English user descriptions.
@@ -28,17 +30,26 @@ Rules:
 - sources must map each of provider, modelId, requestsPerMonth, avgInputTokens, avgOutputTokens, taskType, qualityRequirement, repeatedPrefixShare, batchableShare to "stated" (explicitly given by the user) or "inferred" (estimated by you).
 ```
 
-## Output Schema & Bounds (`src/lib/intake/schema.ts`)
+### User Prompt Wrapper (`buildIntakeUserPrompt`)
 
-- Validated strictly with Zod (`IntakeOutputSchema`): 1 to 8 lines, positive integer traffic/token bounds (`requestsPerMonth <= 1B`, `avgInputTokens <= 2M`, `avgOutputTokens <= 500k`), strict `taskType` & `qualityRequirement` enums, normalized uncatalogued `modelId` values to `null`, and mandatory `sources` flags per field.
-- `MAX_INTAKE_DESCRIPTION_LENGTH = 1,000` characters enforced both client-side and in `POST /api/intake` before storage or LLM calls.
-- Gemini `gemini-3.5-flash-lite` called server-side with `temperature: 0`, `maxOutputTokens: 800`, `responseMimeType: "application/json"`, `10s` timeout, at most 1 retry, and pre-reserved atomic `$2.00/day` budget check.
+```text
+Extract workload lines from the delimited text below.
+<workload_description>
+{trimmed user text <= 1000 chars}
+</workload_description>
+```
 
-## Live Prompt Runs & Iteration Log ("What I Tried That Did Not Work")
+## Schema & Cost/Failure Bounds (`src/lib/intake/schema.ts`, `src/lib/intake/geminiClient.ts`)
 
-Status as of `2026-12-20`: **Not yet executed against the live Gemini API** because `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` have not yet been populated locally. Zero live outputs have been fabricated here.
+- **Request schema (`IntakeRequestSchema`):** `description` trimmed `1` to `1,000` characters (`MAX_INTAKE_DESCRIPTION_LENGTH`), validated both client-side and server-side before hitting storage or Gemini.
+- **Output schema (`IntakeOutputSchema`):** `1` to `8` workload lines; `label` (`1..80` chars); nullable `provider` and nullable `modelId` (any model not found in `MODEL_PRICING` is normalized to `modelId: null` with `sources.modelId = "inferred"`); bounded positive integers (`requestsPerMonth` `1..1,000,000,000`, `avgInputTokens` `1..2,000,000`, `avgOutputTokens` `1..500,000`); strict `taskType` and `qualityRequirement` enums; decimals `0..1` for `repeatedPrefixShare` and `batchableShare`; and mandatory `"stated"` or `"inferred"` values on all 9 fields under `sources`.
+- **Execution & parser bounds:** Server-side `gemini-3.5-flash-lite` called with `temperature: 0`, `maxOutputTokens: 800`, `responseMimeType: "application/json"`, `10,000ms` timeout (`AbortSignal.timeout`), and at most `1` retry (never retrying 4xx errors). `extractJsonText` strips Markdown code fences before `JSON.parse` + Zod validation; invalid output returns HTTP `502` (`intake_parse_failed`) and keeps the manual form usable.
 
-Planned 7 real test inputs to execute and record verbatim once `.env.local` keys are configured:
+## Live Prompt Runs & Iteration Log — Status: PENDING
+
+**Status: PENDING** (`2026-12-20`) — Not yet executed against the live Gemini API because `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` have not yet been configured in this environment. No live outputs or prompt failures have been fabricated here.
+
+Pending test suite (7 real inputs to run and record verbatim once `.env.local` keys and the Supabase migration are configured):
 
 1. **(a) Assignment example:** `"We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."`
 2. **(b) Vague sentence with no numbers:** `"We have an AI assistant for our SaaS app using Claude."`

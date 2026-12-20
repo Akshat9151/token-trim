@@ -19,25 +19,34 @@ flowchart LR
 
 ## Data Flow: Plain-English Intake to Final Cost Report
 
-1. A visitor enters plain-English text (up to 1,000 characters) or edits the manual workload form directly.
-2. When clicking **Fill form with AI**, `POST /api/intake` verifies `AI_INTAKE_ENABLED === "true"` and validates request length via `IntakeRequestSchema`.
-3. Before calling Gemini, the route hashes the client IP (`SHA-256(IP_HASH_SALT + ip)`) and calls Postgres RPC `reserve_intake_slot` in Supabase to check per-IP limits (5 per 10 minutes, 20 per UTC day) and atomically reserve the worst-case two-attempt cost (`$0.0055`) against the `$2.00/day` application spend cap.
-4. `callGeminiIntake` sends the delimited text to `gemini-3.5-flash-lite` with `temperature: 0`, `maxOutputTokens: 800`, `responseMimeType: "application/json"`, and a 10-second timeout (at most 1 retry on retryable timeout/5xx/parse errors).
-5. Output is validated strictly by `parseIntakeModelOutput` (Zod schema). In the `finally` block, `reconcile_intake_spend` updates actual token spend (`$0.30/1M` input, `$2.50/1M` output) and releases unused reservation.
-6. The UI shows an editable review screen highlighting every `"inferred"` field and any uncatalogued model (`null`). No cost math runs until the user presses **Confirm & calculate costs**, which writes validated lines into browser `localStorage` and runs `optimizeWorkloadReport`.
+1. **Manual or Preset Entry (`TokenTrimWorkspace.tsx`, `WorkloadLineEditor.tsx`):** Visitors enter or edit workload lines directly in the browser, backed by `localStorage` (`token-trim:workload-v1`) with one-click presets (`presets.ts`).
+2. **Plain-English AI Intake (`PlainEnglishIntake.tsx` + `POST /api/intake`):** When a visitor enters up to `1,000` characters and submits, the server checks `AI_INTAKE_ENABLED === "true"` and validates `IntakeRequestSchema`.
+3. **Atomic Budget Reservation (`budgetStore.ts` + `supabase/migrations/20261220_intake_limits.sql`):** The route hashes the client IP (`SHA-256` with `IP_HASH_SALT`) and calls Postgres RPC `reserve_intake_slot` (`FOR UPDATE` row lock) to enforce `5` requests per 10-minute UTC window, `20` requests per UTC day, and a `$2.00/day` shared app cap by reserving the worst-case two-attempt cost (`$0.0055`) before calling Gemini.
+4. **Bounded Provider Call (`geminiClient.ts`):** `callGeminiIntake` sends `<workload_description>` delimited text to `gemini-3.5-flash-lite` (`temperature: 0`, `maxOutputTokens: 800`, `responseMimeType: "application/json"`, `10s` `AbortSignal.timeout`, max `1` retry on timeout or retryable `5xx`/`408`/parse errors).
+5. **Strict Validation & Spend Reconciliation (`schema.ts` + `route.ts`):** Output passes `parseIntakeModelOutput` (strips Markdown fences + validates `IntakeOutputSchema`, mapping uncatalogued models to `modelId: null`). In a `finally` block, `reconcile_intake_spend` records actual `usageMetadata` token cost (`$0.30/1M` input, `$2.50/1M` output, falling back to `2,500`/`800` ceilings if omitted and charging max tokens on timeouts) and releases unused reservation.
+6. **Review-Before-Calculate Gate:** Extracted lines open in an editable review panel highlighting `"inferred"` fields and `null` models. Zero cost calculations run until the user clicks confirm.
+7. **Deterministic Multi-Lever Cost Engine (`src/lib/engine/currentCost.ts`, `optimizeWorkload.ts`):** Confirmed lines compute baseline spend and evaluate four sequential, non-double-counted optimization levers (model downgrade, prompt caching, batch discount on non-cached tokens only, and easy-query routing) plus the optional Meterline `20%` committed discount, rendered in `CostResultsPanel.tsx`.
 
 ## Why This Stack
 
-- **Next.js App Router + TypeScript:** Single codebase for server-only API routes (`GEMINI_API_KEY` never enters the client bundle), static/SSR UI pages, and future public report URLs.
-- **Deterministic Engine Outside React & Outside LLMs:** Pure TypeScript functions in `src/lib/engine/` keep all pricing math unit-testable, fast, and immune to model hallucination.
-- **Supabase Postgres for Abuse Protection & Reports:** Serverless Vercel functions cannot share in-memory rate-limit counters. Using Postgres `FOR UPDATE` row locks via RPC enforces concurrency-safe daily caps now while reusing the same database for Day 4 lead capture and shareable reports.
+- **Next.js App Router + TypeScript:** Single codebase for server-only API routes (`GEMINI_API_KEY` never enters the client bundle) and reactive client calculation UI.
+- **Deterministic Engine Outside React & Outside LLMs:** Pure TypeScript functions in `src/lib/engine/` keep all math unit-testable and isolated from LLM hallucination.
+- **Supabase Postgres for Abuse Protection & Reports:** Serverless Vercel functions cannot share in-memory counters; Postgres `FOR UPDATE` RPC locks keep daily spending safe under concurrency while reusing the same database planned for Day 4 lead capture and reports.
 
-## Abuse Protection and Cost Safety Bounds
+## Abuse Protection, Latency Bounds, and Cap Behavior
 
-- **Hard input & output limits:** Max 1,000 input characters, 800 max output tokens, `temperature: 0`, 10-second `AbortSignal.timeout`, max 1 retry.
-- **Fail-closed caps:** Missing `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` rejects AI requests with HTTP `503` (`storage_unavailable`) instead of bypassing rate limits.
-- **Cap behavior:** Exceeding per-IP quotas returns HTTP `429` (`rate_limited`); hitting the `$2.00/day` app cap (well under the `$5.00/day` hard ceiling) returns HTTP `503` (`spend_cap_reached`). In both cases the UI surfaces a friendly banner and directs the user to the manual form below.
+- **Prompt & runtime bounds:** `1,000` char input cap, `800` max output tokens, `temperature: 0`, `10,000ms` timeout per attempt, max `2` attempts total (never retrying non-retryable 4xx errors).
+- **Fail-closed error mapping (`POST /api/intake`):**
+  - `AI_INTAKE_ENABLED` not `"true"`: returns HTTP `503` (`ai_disabled`)
+  - Missing `GEMINI_API_KEY`: returns HTTP `503` (`missing_api_key`)
+  - Missing or failing Supabase RPC storage: returns HTTP `503` (`storage_unavailable`)
+  - Input over `1,000` chars or malformed JSON body: returns HTTP `400` (`input_too_long` / `invalid_request`)
+  - Over `5` req / 10m or `20` req / day per IP hash: returns HTTP `429` (`rate_limited`)
+  - App daily total + `$0.0055` reserve over `$2.00` app cap (headroom under `$5.00` hard max): returns HTTP `503` (`spend_cap_reached`)
+  - Provider retries timed out: returns HTTP `504` (`provider_timeout`)
+  - Unparseable JSON/schema after retry or upstream HTTP failure: returns HTTP `502` (`intake_parse_failed` / `provider_error`)
+- **UI fallback:** On any non-200 status (`rate_limited`, `spend_cap_reached`, `ai_disabled`, `storage_unavailable`, timeout, parse error), the UI renders an accessible `aria-live` status banner and directs the visitor to the manual workload editor below.
 
 ## Scaling to 10,000 Reports per Day
 
-- At 10,000 intake calls/day on `gemini-3.5-flash-lite` (~1,000 input + ~350 output tokens each), daily LLM spend would be roughly `$11.75/day`; we would cache normalized description SHA-256 hashes in Redis before hitting Postgres/Gemini (eliminating repeated spend on identical demo strings), offload write logging asynchronously, and gate higher caps behind authenticated tiers.
+- At 10,000 intake calls/day on `gemini-3.5-flash-lite` (~1,000 input + ~350 output tokens each), daily LLM spend would be roughly `$11.75/day`; we would cache normalized description SHA-256 hashes in Redis before hitting Postgres/Gemini (eliminating repeated spend on identical demo strings), offload write logging asynchronously, and raise or gate caps behind authenticated tiers.
