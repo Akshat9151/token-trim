@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CostResultsPanel } from "@/components/CostResultsPanel";
 import { PlainEnglishIntake } from "@/components/PlainEnglishIntake";
+import { SaveAndShareSection } from "@/components/SaveAndShareSection";
 import { WorkloadLineEditor } from "@/components/WorkloadLineEditor";
 import { optimizeWorkloadReport } from "@/lib/engine/optimizeWorkload";
 import { findModelById } from "@/lib/pricing/models";
@@ -188,6 +189,8 @@ export function TokenTrimWorkspace() {
           </section>
 
           <CostResultsPanel report={report} />
+
+          <SaveAndShareSection lines={lines} report={report} />
         </>
       ) : (
         <div className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-700">
