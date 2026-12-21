@@ -6,47 +6,59 @@
 flowchart LR
   User["Visitor Browser"] --> Page["Next.js App Router UI"]
   Page -->|"Manual workload or reviewed draft"| Storage["Browser localStorage"]
-  Page -->|"POST /api/intake (plain text <= 1000 chars)"| Route["Intake Route Handler"]
-  Route -->|"1. Check AI_INTAKE_ENABLED & Zod length"| Route
-  Route -->|"2. Atomic reserve_intake_slot (IP hash + $2/day cap)"| Supabase["Supabase Postgres RPC"]
-  Route -->|"3. Bounded call (10s timeout, max 800 tokens)"| Gemini["Google Gemini REST API"]
-  Route -->|"4. Strip fences + Zod validate"| Schema["IntakeOutputSchema"]
-  Schema -->|"Editable Inferred Review Screen"| Page
-  Route -->|"5. Reconcile actual token USD cost"| Supabase
-  Page -->|"Confirmed WorkloadLine[]"| Engine["Deterministic Cost Engine"]
-  Engine --> Catalog["Verified 6-Provider Model Catalog"]
+  Page -->|"POST /api/intake (plain text <= 1000 chars)"| Intake["Intake Route Handler"]
+  Intake -->|"Atomic reserve_intake_slot ($2/day cap)"| Supabase["Supabase Postgres"]
+  Intake -->|"Bounded call (10s timeout, max 800 tokens)"| Gemini["Google Gemini REST API"]
+  Page -->|"POST /api/reports (lines only)"| ReportsApi["Reports Route Handler"]
+  ReportsApi -->|"Recompute deterministically + save"| Engine["Deterministic Cost Engine"]
+  Engine --> Supabase
+  Page -->|"POST /api/leads (email, optional company/role)"| LeadsApi["Leads Route Handler"]
+  LeadsApi -->|"1. Save lead first + check 50/day email cap"| Supabase
+  LeadsApi -->|"2. Send plain link email"| Resend["Resend REST API"]
+  Visitor["Shared Link Visitor"] --> PublicPage["/r/[id] & /r/[id]/opengraph-image"]
+  PublicPage -->|"Reads reports table only (no leads)"| Supabase
 ```
 
-## Data Flow: Plain-English Intake to Final Cost Report
+## Data Flow: Plain-English Intake, Shareable Reports, and Lead Capture
 
-1. **Manual or Preset Entry (`TokenTrimWorkspace.tsx`, `WorkloadLineEditor.tsx`):** Visitors enter or edit workload lines directly in the browser, backed by `localStorage` (`token-trim:workload-v1`) with one-click presets (`presets.ts`).
-2. **Plain-English AI Intake (`PlainEnglishIntake.tsx` + `POST /api/intake`):** When a visitor enters up to `1,000` characters and submits, the server checks `AI_INTAKE_ENABLED === "true"` and validates `IntakeRequestSchema`.
-3. **Atomic Budget Reservation (`budgetStore.ts` + `supabase/migrations/20261220_intake_limits.sql`):** The route hashes the client IP (`SHA-256` with `IP_HASH_SALT`) and calls Postgres RPC `reserve_intake_slot` (`FOR UPDATE` row lock) to enforce `5` requests per 10-minute UTC window, `20` requests per UTC day, and a `$2.00/day` shared app cap by reserving the worst-case two-attempt cost (`$0.0055`) before calling Gemini.
-4. **Bounded Provider Call (`geminiClient.ts`):** `callGeminiIntake` sends `<workload_description>` delimited text to `gemini-3.5-flash-lite` (`temperature: 0`, `maxOutputTokens: 800`, `responseMimeType: "application/json"`, `10s` `AbortSignal.timeout`, max `1` retry on timeout or retryable `5xx`/`408`/parse errors).
-5. **Strict Validation & Spend Reconciliation (`schema.ts` + `route.ts`):** Output passes `parseIntakeModelOutput` (strips Markdown fences + validates `IntakeOutputSchema`, mapping uncatalogued models to `modelId: null`). In a `finally` block, `reconcile_intake_spend` records actual `usageMetadata` token cost (`$0.30/1M` input, `$2.50/1M` output, falling back to `2,500`/`800` ceilings if omitted and charging max tokens on timeouts) and releases unused reservation.
-6. **Review-Before-Calculate Gate:** Extracted lines open in an editable review panel highlighting `"inferred"` fields and `null` models. Zero cost calculations run until the user clicks confirm.
-7. **Deterministic Multi-Lever Cost Engine (`src/lib/engine/currentCost.ts`, `optimizeWorkload.ts`):** Confirmed lines compute baseline spend and evaluate four sequential, non-double-counted optimization levers (model downgrade, prompt caching, batch discount on non-cached tokens only, and easy-query routing) plus the optional Meterline `20%` committed discount, rendered in `CostResultsPanel.tsx`.
+1. **Manual or Preset Entry (`TokenTrimWorkspace.tsx`, `WorkloadLineEditor.tsx`):** Visitors enter or edit workload lines in the browser, persisted in `localStorage` (`token-trim:workload-v1`) with one-click presets (`presets.ts`).
+2. **Plain-English AI Intake (`PlainEnglishIntake.tsx` + `POST /api/intake`):** When `AI_INTAKE_ENABLED === "true"`, plain text up to `1,000` characters passes Zod validation, hashed-IP rate checks, and atomic `$2.00/day` budget reservation (`reserve_intake_slot`) before calling `gemini-3.5-flash-lite` (`temperature: 0`, `maxOutputTokens: 800`, `10s` timeout, max `1` retry). Extracted values enter an editable review screen flagging `"inferred"` fields before any cost math runs.
+3. **Deterministic Multi-Lever Engine (`src/lib/engine/currentCost.ts`, `optimizeWorkload.ts`):** Confirmed lines compute baseline spend and evaluate four sequential levers (downgrade, caching, batch on uncached tokens only, easy-query routing) plus the Meterline `20%` flat discount tier.
+4. **Shareable Report Creation (`POST /api/reports`):** Accepts validated `lines` (`CreateReportRequestSchema`, `32 KB` max body) and intentionally discards any client-calculated results. The server recomputes `optimizeWorkloadReport(lines)`, stamps catalog `pricing_checked_on`, generates a 12-character URL-safe random ID (`src/lib/reports/reportId.ts`), and stores only `{ id, workload, result, pricing_checked_on }` in `reports`.
+5. **Public Report & OG Card (`/r/[id]` and `/r/[id]/opengraph-image`):** Server-rendered route (`export const instant = false` so invalid or missing IDs return true HTTP `404`). Reads only the `reports` table through `buildPublicReportView`, which allowlists non-PII fields. Dynamic `ImageResponse` cards render annual savings, current vs optimised monthly spend, and cache cleanly, with a generic fallback card if missing.
+6. **Lead Capture & Email Delivery (`SaveAndShareSection.tsx` + `POST /api/leads`):** Shown only after results appear. Saves the lead row into `leads` BEFORE attempting transactional email via `fetch("https://api.resend.com/emails")`, always returning the `/r/[id]` link on screen regardless of email quota or delivery outcome.
 
-## Why This Stack
+## Why This Stack & Why the Server Recomputes
 
-- **Next.js App Router + TypeScript:** Single codebase for server-only API routes (`GEMINI_API_KEY` never enters the client bundle) and reactive client calculation UI.
-- **Deterministic Engine Outside React & Outside LLMs:** Pure TypeScript functions in `src/lib/engine/` keep all math unit-testable and isolated from LLM hallucination.
-- **Supabase Postgres for Abuse Protection & Reports:** Serverless Vercel functions cannot share in-memory counters; Postgres `FOR UPDATE` RPC locks keep daily spending safe under concurrency while reusing the same database planned for Day 4 lead capture and reports.
+- **Next.js App Router + TypeScript:** Keeps server secrets (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`) strictly server-side while hosting UI pages, API handlers, and `next/og` image generation in one repository.
+- **Server-Side Report Recomputation:** Clients cannot craft a fake `"saved $1,000,000/yr"` `/r/[id]` URL or social preview image because `POST /api/reports` strips any client-provided `result` fields and recomputes every dollar directly from verified `MODEL_PRICING`.
+- **Supabase Postgres with RLS On & Zero Public Policies:** Both `reports` and `leads` use RLS with no `anon`/`authenticated` policies; only server route handlers holding `SUPABASE_SERVICE_ROLE_KEY` can read or write, while `/r/[id]` queries `reports` exclusively.
 
 ## Abuse Protection, Latency Bounds, and Cap Behavior
 
-- **Prompt & runtime bounds:** `1,000` char input cap, `800` max output tokens, `temperature: 0`, `10,000ms` timeout per attempt, max `2` attempts total (never retrying non-retryable 4xx errors).
-- **Fail-closed error mapping (`POST /api/intake`):**
-  - `AI_INTAKE_ENABLED` not `"true"`: returns HTTP `503` (`ai_disabled`)
-  - Missing `GEMINI_API_KEY`: returns HTTP `503` (`missing_api_key`)
-  - Missing or failing Supabase RPC storage: returns HTTP `503` (`storage_unavailable`)
-  - Input over `1,000` chars or malformed JSON body: returns HTTP `400` (`input_too_long` / `invalid_request`)
-  - Over `5` req / 10m or `20` req / day per IP hash: returns HTTP `429` (`rate_limited`)
-  - App daily total + `$0.0055` reserve over `$2.00` app cap (headroom under `$5.00` hard max): returns HTTP `503` (`spend_cap_reached`)
-  - Provider retries timed out: returns HTTP `504` (`provider_timeout`)
-  - Unparseable JSON/schema after retry or upstream HTTP failure: returns HTTP `502` (`intake_parse_failed` / `provider_error`)
-- **UI fallback:** On any non-200 status (`rate_limited`, `spend_cap_reached`, `ai_disabled`, `storage_unavailable`, timeout, parse error), the UI renders an accessible `aria-live` status banner and directs the visitor to the manual workload editor below.
+### AI Intake (`POST /api/intake`)
+
+- **Bounds:** `1,000` char input cap, `800` max output tokens, `temperature: 0`, `10,000ms` timeout, max `2` attempts (no retry on 4xx errors), missing `usageMetadata` fallback to `2,500` input / `800` output ceilings, and atomic `$0.0055` pre-reservation via `FOR UPDATE`.
+- **Fail-closed responses:** `ai_disabled` (`503`), `missing_api_key` (`503`), `storage_unavailable` (`503`), `input_too_long` / `invalid_request` (`400`), `rate_limited` (`429` at `5/10m` or `20/UTC-day` per IP hash), `spend_cap_reached` (`503` at `$2.00/day` app cap under `$5.00/day` hard ceiling), `provider_timeout` (`504`), `intake_parse_failed` / `provider_error` (`502`). UI keeps the manual form usable on every error.
+
+### Shareable Reports (`POST /api/reports`) & Lead Capture (`POST /api/leads`)
+
+- **No third-party CAPTCHA overhead:** Uses layered server controls without Turnstile so Lighthouse Performance/Best Practices stay clean and zero external scripts block submission.
+- **Payload & schema limits:** Byte-checked before `JSON.parse` (`32 KB` max for reports, `8 KB` max for leads); Zod max lengths on `email` (`254`), `company` (`100`), `role` (`80`), and max `12` workload lines.
+- **Honeypot:** Hidden `companyWebsite` field (`tabindex="-1"`, `aria-hidden="true"`, `autoComplete="off"`). Non-empty submissions return generic HTTP `200` without touching database or Resend.
+- **Rate limits (hashed only):** Reports limited to `15` / 10m and `60` / UTC day per hashed IP (`429`). Leads limited to `5` / 10m and `20` / UTC day per hashed IP plus `3` / UTC day per hashed email (`429`). Raw emails are never logged or stored in rate-limit tables.
+- **Deduplication (`leads_report_email_unique`):** Submitting the same `(report_id, email)` twice returns `duplicate_skipped` without inserting a second row or resending email.
+- **Global daily email cap (`50` per UTC day):** Atomically enforced via `reserve_daily_email_slot`. When hit (or if `RESEND_API_KEY` is missing or Resend returns an error), the lead row remains saved, failed attempts release the reserved slot via `release_daily_email_slot`, and the UI shows a clear status notice alongside the copyable `/r/[id]` link.
+
+## Stored Data Inventory ("Is My Data Stored?")
+
+Exact fields stored by Postgres migrations `20261220_intake_limits.sql` and `20261221_reports_and_leads.sql`:
+
+- **`reports`:** Random 12-character `id`, `created_at`, validated `workload` (`WorkloadLine[]`), server-computed `result` (`WorkloadReport`), and `pricing_checked_on`. Contains **no** email, company, name, or IP data. Retained until manually deleted (`on delete cascade` to `leads`).
+- **`leads`:** `id`, `report_id`, lowercase `email`, optional `company`, `role`, `spend_band`, `wants_call`, `price_alert_opt_in`, `email_sent`, `email_sent_at`, and `created_at`. Never queried on `/r/[id]` and never logged. Retained until manually deleted.
+- **Abuse-protection counters (`intake_ip_windows`, `report_ip_windows`, `lead_rate_windows`, `intake_daily_spend`, `email_daily_quota`):** Store salted `SHA-256` hashes of IPs and email addresses (never raw IPs or raw emails), UTC bucket keys (`YYYY-MM-DD`), hit counters, and USD spend totals. No automatic TTL cleanup job is configured yet.
+- **Browser `localStorage`:** Draft workload lines are saved locally under key `token-trim:workload-v1` only inside the user's own browser.
 
 ## Scaling to 10,000 Reports per Day
 
-- At 10,000 intake calls/day on `gemini-3.5-flash-lite` (~1,000 input + ~350 output tokens each), daily LLM spend would be roughly `$11.75/day`; we would cache normalized description SHA-256 hashes in Redis before hitting Postgres/Gemini (eliminating repeated spend on identical demo strings), offload write logging asynchronously, and raise or gate caps behind authenticated tiers.
+- At 10,000 AI intake calls/day on `gemini-3.5-flash-lite` (~1,000 input + ~350 output tokens each), daily LLM spend would be roughly `$11.75/day`; we would cache normalized description SHA-256 hashes in Redis before hitting Postgres/Gemini, offload write telemetry asynchronously, add scheduled retention cleanup for old rate-window buckets, and gate higher email/LLM quotas behind authenticated accounts.
