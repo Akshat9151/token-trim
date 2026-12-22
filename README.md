@@ -53,8 +53,14 @@ Copy `.env.example` to `.env.local` for local development and set the same varia
 
 - [BUILD_LOG.md](./BUILD_LOG.md) — Day-by-day engineering log, learnings, and assumptions
 - [DEVLOG.md](./DEVLOG.md) — Milestone summary pointing to `BUILD_LOG.md`
+- [RETRO.md](./RETRO.md) — Five retrospective reflection prompts
 - [PRICING_SOURCES.md](./PRICING_SOURCES.md) — Official per-provider model prices, check dates, and batch/cache rules
 - [MODEL_TIERS.md](./MODEL_TIERS.md) — Tier placements, task eligibility, and routing split heuristics
 - [PROMPTS.md](./PROMPTS.md) — Intake prompts, Zod schema bounds, and live prompt evaluation status
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System diagram, data flow, stored data policy, and abuse-protection bounds
 - [TESTS.md](./TESTS.md) — Test inventory (`40` tests across `6` files) and commands
+- [LANDING_COPY.md](./LANDING_COPY.md) — Hero, mocked social proof, and factual 5-question FAQ synced with `src/app/page.tsx`
+- [GTM.md](./GTM.md) — Target buyer, verified communities, and zero-budget 30-day launch plan
+- [UNIT_ECONOMICS.md](./UNIT_ECONOMICS.md) — Customer LTV, channel CAC, funnel rates, and 18-month `$1M ARR` math
+- [METRICS.md](./METRICS.md) — North Star metric, three input metrics, instrumentation, and pivot threshold
+- [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md) — Structured customer interview log template (`0 of 3` completed)
