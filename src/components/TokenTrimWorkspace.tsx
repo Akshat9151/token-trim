@@ -12,7 +12,17 @@ const SaveAndShareSection = dynamic(
     import("@/components/SaveAndShareSection").then(
       (mod) => mod.SaveAndShareSection,
     ),
-  { ssr: true },
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="min-h-[280px] rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-xs"
+      >
+        Loading share and email options...
+      </div>
+    ),
+  },
 );
 import { findModelById } from "@/lib/pricing/models";
 import {
