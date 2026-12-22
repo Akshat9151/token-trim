@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 
-// Dynamic report routes must resolve notFound() before headers flush for proper 404 status.
-export const instant = false;
+export const dynamic = "force-dynamic";
 import { CostResultsPanel } from "@/components/CostResultsPanel";
 import { ShareLinkActions } from "@/components/ShareLinkActions";
 import { isValidReportId } from "@/lib/reports/reportId";
@@ -53,7 +51,6 @@ async function loadPublicReport(id: string) {
 export async function generateMetadata({
   params,
 }: ReportPageProps): Promise<Metadata> {
-  await connection();
   const { id } = await params;
   const reportView = await loadPublicReport(id);
   const siteOrigin = getSiteOrigin();
@@ -109,7 +106,6 @@ export async function generateMetadata({
 }
 
 export default async function PublicReportPage({ params }: ReportPageProps) {
-  await connection();
   const { id } = await params;
   const reportView = await loadPublicReport(id);
 

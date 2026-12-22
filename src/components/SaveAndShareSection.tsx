@@ -11,7 +11,7 @@ import {
   SPEND_BAND_LABELS,
   SPEND_BANDS,
   type SpendBand,
-} from "@/lib/leads/schema";
+} from "@/lib/leads/constants";
 import type { WorkloadLine, WorkloadReport } from "@/lib/types";
 
 interface SaveAndShareSectionProps {

@@ -9,7 +9,7 @@ import {
   MAX_REQUESTS_PER_MONTH,
   type FieldSource,
   type IntakeLine,
-} from "@/lib/intake/schema";
+} from "@/lib/intake/constants";
 import { getModelsByProvider } from "@/lib/pricing/models";
 import {
   PROVIDER_LABELS,

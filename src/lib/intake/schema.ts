@@ -1,10 +1,18 @@
 import { z } from "zod";
+import {
+  MAX_AVG_INPUT_TOKENS,
+  MAX_AVG_OUTPUT_TOKENS,
+  MAX_INTAKE_DESCRIPTION_LENGTH,
+  MAX_REQUESTS_PER_MONTH,
+} from "@/lib/intake/constants";
 import { findModelById, MODEL_PRICING } from "@/lib/pricing/models";
 
-export const MAX_INTAKE_DESCRIPTION_LENGTH = 1_000;
-export const MAX_REQUESTS_PER_MONTH = 1_000_000_000;
-export const MAX_AVG_INPUT_TOKENS = 2_000_000;
-export const MAX_AVG_OUTPUT_TOKENS = 500_000;
+export {
+  MAX_AVG_INPUT_TOKENS,
+  MAX_AVG_OUTPUT_TOKENS,
+  MAX_INTAKE_DESCRIPTION_LENGTH,
+  MAX_REQUESTS_PER_MONTH,
+};
 
 export const ProviderSchema = z.enum([
   "openai",

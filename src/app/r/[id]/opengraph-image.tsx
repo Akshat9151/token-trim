@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
-import { connection } from "next/server";
 import { isValidReportId } from "@/lib/reports/reportId";
 import { createSupabaseReportStore } from "@/lib/reports/reportStore";
+
+export const dynamic = "force-dynamic";
 
 export const alt = "TokenTrim LLM API Cost Savings Summary";
 export const size = {
@@ -25,7 +26,6 @@ interface ImageRouteProps {
 export default async function ReportOpenGraphImage({
   params,
 }: ImageRouteProps) {
-  await connection();
   const { id } = await params;
 
   const store = isValidReportId(id) ? createSupabaseReportStore() : null;
