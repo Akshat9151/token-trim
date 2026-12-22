@@ -1,11 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CostResultsPanel } from "@/components/CostResultsPanel";
 import { PlainEnglishIntake } from "@/components/PlainEnglishIntake";
-import { SaveAndShareSection } from "@/components/SaveAndShareSection";
 import { WorkloadLineEditor } from "@/components/WorkloadLineEditor";
 import { optimizeWorkloadReport } from "@/lib/engine/optimizeWorkload";
+
+const SaveAndShareSection = dynamic(
+  () =>
+    import("@/components/SaveAndShareSection").then(
+      (mod) => mod.SaveAndShareSection,
+    ),
+  { ssr: true },
+);
 import { findModelById } from "@/lib/pricing/models";
 import {
   createEmptyWorkloadLine,
