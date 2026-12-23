@@ -1,8 +1,19 @@
 # TokenTrim
 
-TokenTrim is a free LLM API cost analyzer built for Meterline that compares your workload across six providers, model downgrades, prompt caching, batch pricing, smart routing, and Meterline committed capacity without login required.
+TokenTrim is a free LLM API cost analyzer built for Meterline that helps engineering leads, AI product builders, and SaaS founders benchmark monthly spend without logging in. You can enter workloads in plain English or manually across six verified providers, inspect sequential downgrade, caching, batch, and routing savings without double-counting, and share read-only cost reports or request a Meterline capacity review.
 
-Live deployment: https://token-trim-beta.vercel.app/
+- **Live deployment:** https://token-trim-beta.vercel.app/
+- **Demo video:** Pending user recording — record a 2–3 minute walkthrough using [docs/demo_script.md](./docs/demo_script.md) and replace this line with your public Loom or YouTube URL before submitting.
+
+## Screenshots
+
+![TokenTrim hero section, plain-English workload intake box, and manual workload editor on the deployed landing page](./docs/screenshots/01-home-and-form.png)
+
+![TokenTrim deterministic cost and savings breakdown showing current spend, optimised spend, Meterline 20% capacity banner, and sequential lever chart](./docs/screenshots/02-cost-breakdown.png)
+
+![TokenTrim per-line recommendation card and top three eligible model options comparison table](./docs/screenshots/03-model-comparison.png)
+
+![TokenTrim dynamic 1200x630 Open Graph social share preview card served by /r/[id]/opengraph-image](./docs/screenshots/04-og-card.png)
 
 ## Quick Start
 
@@ -21,6 +32,12 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+## Deploy on Vercel
+
+1. Import the public GitHub repository (`Akshat9151/token-trim`) in Vercel with Next.js defaults (`npm run build`).
+2. Add the server-side environment variables listed under **Environment Variables** below in Vercel Project Settings (Production and Preview as needed).
+3. Apply both SQL migrations under `supabase/migrations/` in chronological order in your Supabase SQL Editor, verify your `EMAIL_FROM` domain DNS records in Resend, and trigger a fresh production deployment so serverless API routes pick up the configured variables.
 
 ## Database Setup (Supabase)
 
@@ -64,3 +81,14 @@ Copy `.env.example` to `.env.local` for local development and set the same varia
 - [UNIT_ECONOMICS.md](./UNIT_ECONOMICS.md) — Customer LTV, channel CAC, funnel rates, and 18-month `$1M ARR` math
 - [METRICS.md](./METRICS.md) — North Star metric, three input metrics, instrumentation, and pivot threshold
 - [CUSTOMER_CONVERSATIONS.md](./CUSTOMER_CONVERSATIONS.md) — Structured customer interview log template (`0 of 3` completed)
+- [docs/demo_script.md](./docs/demo_script.md) — 2.5-minute walkthrough script for recording the submission video
+
+## Decisions
+
+Five real engineering and product trade-offs made while building TokenTrim:
+
+1. **Together AI Serverless instead of Groq for open-weight hosting:** Groq's public model docs listed self-serve Llama endpoints as `"Contact Sales"` without published per-1M token rates (`2026-12-19`), so we used Together AI Serverless (`Muse-Spark-Open-816B-A42B`, `Muse-Glimmer-30B`, `Qwen/Qwen3.5-9B`) where prices are public. **What it cost us:** Together's async batch table lists audio models rather than these chat models, so open-weight rows carry `0%` batch discount in calculations.
+2. **Supabase Postgres RPCs instead of Redis for rate limits and spend caps:** Running atomic `FOR UPDATE` Postgres functions (`reserve_intake_slot`, `reserve_daily_email_slot`) let Day 3 caps (`$2.00/day`), Day 4 `reports`/`leads`, and `50/UTC-day` email quotas live inside one free-tier Postgres database. **What it cost us:** Slightly higher latency per rate-limited API call than an in-memory edge Redis store (`~20–50 ms` Postgres round-trip) and manual cleanup of historical rate-window buckets until a TTL job is added.
+3. **Layered server abuse controls without Cloudflare Turnstile:** Combining strict request byte caps, Zod length limits, honeypot detection, salted SHA-256 IP/email rate windows, `(report_id, email)` database uniqueness, and a `50/UTC-day` email cap avoided loading external Turnstile scripts. **What it cost us:** Automated callers that submit valid non-honeypot payloads still consume per-IP slots until hitting HTTP `429` rather than being challenged interactively on the client.
+4. **Disabling `cacheComponents` / `partialPrefetching` and switching to system fonts:** Disabling experimental `cacheComponents` and `partialPrefetching` in `next.config.ts` with `force-dynamic` on `/r/[id]` fixed false `HTTP 200 PRERENDER` responses on missing report IDs, while replacing downloaded Google Fonts with a system font stack cut render-blocking requests during mobile Lighthouse testing. **What it cost us:** Dynamic `/r/[id]` pages hit the origin server on each view instead of static shell caching, and the UI uses OS sans and monospace typography instead of custom webfont branding.
+5. **Splitting client constants from Zod schemas and bounding AI intake with `gemini-3.5-flash-lite`:** Extracting plain arrays and lengths into client-safe constant modules stripped `zod` from browser JS bundles, while pinning `POST /api/intake` to `gemini-3.5-flash-lite` (`temperature: 0`, `maxOutputTokens: 800`, `$0.0055` worst-case pre-reservation) keeps abuse risk tiny even at peak rate limits. **What it cost us:** Schema limits must stay aligned across constant files and Zod schemas, and ambiguous multi-workload inputs rely on the editable pre-calculation review UI rather than slower frontier reasoning.
