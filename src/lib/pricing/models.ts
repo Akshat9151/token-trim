@@ -10,8 +10,7 @@ const DEEPSEEK_SOURCE_URL =
 const TOGETHER_SOURCE_URL =
   "https://docs.together.ai/docs/serverless-models";
 
-const CHECKED_DAY_1 = "2026-12-18";
-const CHECKED_DAY_2 = "2026-12-19";
+const CHECKED_ON = "2026-12-23";
 
 export const MODEL_PRICING: readonly ModelPricing[] = [
   {
@@ -25,7 +24,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.4,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "openai",
@@ -38,7 +37,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.1,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "openai",
@@ -51,7 +50,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.01,
     batchDiscount: 0.5,
     sourceUrl: OPENAI_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "anthropic",
@@ -64,7 +63,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "anthropic",
@@ -77,7 +76,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "anthropic",
@@ -90,7 +89,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.1,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "anthropic",
@@ -103,7 +102,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.01,
     batchDiscount: 0.5,
     sourceUrl: ANTHROPIC_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "google",
@@ -115,7 +114,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.2,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "google",
@@ -127,7 +126,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.075,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "google",
@@ -139,7 +138,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.03,
     batchDiscount: 0.5,
     sourceUrl: GOOGLE_SOURCE_URL,
-    checkedOn: CHECKED_DAY_1,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "mistral",
@@ -151,7 +150,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.07,
     batchDiscount: 0.5,
     sourceUrl: MISTRAL_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "mistral",
@@ -163,7 +162,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.025,
     batchDiscount: 0.5,
     sourceUrl: MISTRAL_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "mistral",
@@ -175,7 +174,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     cacheReadPer1M: 0.0125,
     batchDiscount: 0.5,
     sourceUrl: MISTRAL_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "deepseek",
@@ -186,7 +185,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     outputPer1M: 3.96,
     cacheReadPer1M: 0.044,
     sourceUrl: DEEPSEEK_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "deepseek",
@@ -197,7 +196,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     outputPer1M: 1.2,
     cacheReadPer1M: 0.006,
     sourceUrl: DEEPSEEK_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "together",
@@ -208,7 +207,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     outputPer1M: 4.25,
     cacheReadPer1M: 0.15,
     sourceUrl: TOGETHER_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "together",
@@ -219,7 +218,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     outputPer1M: 1.5,
     cacheReadPer1M: 0.04,
     sourceUrl: TOGETHER_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
   {
     provider: "together",
@@ -229,7 +228,7 @@ export const MODEL_PRICING: readonly ModelPricing[] = [
     inputPer1M: 0.17,
     outputPer1M: 0.25,
     sourceUrl: TOGETHER_SOURCE_URL,
-    checkedOn: CHECKED_DAY_2,
+    checkedOn: CHECKED_ON,
   },
 ];
 
